@@ -1,0 +1,1 @@
+base_url = 'https://foodgram-frontend-1.prakticum-team.ru'
