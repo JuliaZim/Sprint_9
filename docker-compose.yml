@@ -1,0 +1,54 @@
+services:
+  selenoid:
+    image: aerokube/selenoid:latest
+    container_name: selenoid
+    networks:
+      - s9_net
+    ports:
+      - "4444:4444"
+    volumes:
+      - "/var/run/docker.sock:/var/run/docker.sock"
+      - "./browser.json:/etc/selenoid/browsers.json:ro"
+      - "./assets/video:/opt/selenoid/video"
+      - "./assets/logs:/opt/selenoid/logs"
+    command:
+      - "-listen"
+      - ":4444"
+      - "-timeout"
+      - "3m"
+      - "-limit"
+      - "4"
+      - "-container-network"
+      - "sprint_9_s9_net"   
+
+  selenoid-ui:
+    image: aerokube/selenoid-ui:latest
+    container_name: selenoid-ui
+    networks:
+      - s9_net
+    depends_on:
+      - selenoid
+    ports:
+      - "8081:8080"
+    environment:
+      - SELENOID_URI=http://selenoid:4444
+
+  tests:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: recipe-ui-tests
+    networks:
+      - s9_net
+    depends_on:
+      - selenoid
+    environment:
+      - SELENOID_URL=http://selenoid:4444/wd/hub
+    volumes:
+      - ./:/app
+    working_dir: /app
+    command: ["pytest", "-v", "--alluredir=allure_results"]
+
+networks:
+  s9_net:
+    driver: bridge
